@@ -712,6 +712,27 @@ function renderViewPage(req: Request, userId: string, initialTab: "browser" | "t
     .audio-btn:disabled { opacity: 0.4; cursor: default; }
     #mcpModal { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,0.45); place-items: center; padding: 16px; }
     #mcpModal .modal-card { width: min(620px, 100%); max-height: 88vh; overflow: auto; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); font-size: 13px; line-height: 1.5; }
+    #historyModal { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,0.45); align-items: center; justify-content: center; padding: 16px; }
+    #historyModal .modal-card { width: min(660px, 100%); max-width: 100%; min-width: 0; max-height: 85dvh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); font-size: 13px; }
+    .hist-search { display: flex; gap: 6px; margin-bottom: 10px; }
+    .hist-search input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); color: var(--card-foreground); font-size: 13px; outline: none; }
+    .hist-search input:focus { border-color: var(--primary); }
+    .hist-list { flex: 1; min-height: 160px; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+    .hist-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; min-width: 0; }
+    .hist-row:hover { background: var(--muted); border-color: var(--border); }
+    .hist-info { min-width: 0; flex: 1; }
+    .hist-title { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hist-url { font-size: 11.5px; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hist-meta { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+    .hist-newtab { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .hist-newtab:hover { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    #fileChooserModal { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,0.45); align-items: center; justify-content: center; padding: 16px; }
+    #fileChooserModal .modal-card { width: min(560px, 100%); max-width: 100%; min-width: 0; max-height: 85dvh; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); font-size: 13px; }
+    .fc-browser { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; flex: 1; min-height: 180px; min-width: 0; margin-bottom: 12px; }
+    .fc-list { flex: 1; overflow: auto; padding: 6px; min-width: 0; }
+    .fc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 12.5px; min-width: 0; }
+    .fc-row:hover { background: var(--muted); }
+    .fc-row.selected { background: color-mix(in oklch, var(--primary) 14%, transparent); outline: 1px solid var(--primary); }
     #mcpModal pre { margin: 0 0 10px; padding: 10px 12px; background: var(--muted); border: 1px solid var(--border); border-radius: 10px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: var(--card-foreground); }
     #mcpModal code { background: var(--muted); color: var(--card-foreground); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
     .mcp-clients { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
@@ -773,8 +794,10 @@ function renderViewPage(req: Request, userId: string, initialTab: "browser" | "t
     }
     @media (max-width: 480px) {
       .brand span { display: none; }
+      #historyBtn { display: none; }
       .tab { padding: 5px 8px; font-size: 11.5px; }
       #controlBtn { padding: 5px 8px; font-size: 11.5px; }
+      .hist-search input { font-size: 16px; }
     }
   </style>
 </head>
@@ -796,10 +819,16 @@ function renderViewPage(req: Request, userId: string, initialTab: "browser" | "t
       <button class="icon-btn" id="forwardBtn" type="button" title="Forward" aria-label="Forward">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
+      <button class="icon-btn" id="historyBtn" type="button" title="Browser History" aria-label="Browser History">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      </button>
     </div>
     <form id="navForm" class="url-bar">
       <button class="icon-btn" id="homeBtn" type="button" title="Bookmarks Home">&#8962;</button>
       <input id="urlInput" type="text" placeholder="https://example.com" />
+      <button class="icon-btn" id="cookiesBtn" type="button" title="Edit Cookies (Cookie-Editor)" aria-label="Edit Cookies">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg>
+      </button>
       <button class="icon-btn" id="savePageBtn" type="button" title="Save current webpage to Files">&#10515;</button>
       <button class="go-btn" id="goBtn" type="submit" title="Go to URL">Go</button>
     </form>
@@ -810,6 +839,7 @@ function renderViewPage(req: Request, userId: string, initialTab: "browser" | "t
         <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="More options">&#8943;</button>
         <div class="menu-pop" id="menuPop" role="menu">
           <div class="menu-head">Signed in as <strong>@${escapeHtml(userId)}</strong></div>
+          <button class="menu-item" id="menuHistoryBtn" type="button" role="menuitem">Browser History</button>
           <button class="menu-item" id="mcpSetupBtn" type="button" role="menuitem">MCP Setup</button>
           <button class="menu-item" id="themeBtn" type="button" role="menuitem">Theme</button>
           ${showLogout ? `<a class="menu-item danger" href="/logout" role="menuitem">Sign Out</a>` : ""}
@@ -1142,19 +1172,52 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
       </div>
     </div>
   </div>
-  <div id="fileChooserModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.45);place-items:center;padding:16px;">
-    <div class="modal-card" style="width:min(420px,100%);background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.3);font-size:13px;line-height:1.5;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+  <div id="historyModal" onclick="if(event.target===this)this.style.display='none';">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <strong style="font-size:15px;">Browser History</strong>
+          <span id="histCount" style="font-size:11.5px;color:var(--muted-foreground);margin-left:6px;"></span>
+        </div>
+        <button type="button" class="sec" style="padding:4px 9px;" onclick="document.getElementById('historyModal').style.display='none';">&times;</button>
+      </div>
+      <div class="hist-search">
+        <input id="histSearchInput" type="text" placeholder="Search history by title or URL…" />
+        <button type="button" class="sec" id="histRefreshBtn" style="padding:6px 10px;font-size:12px;">Refresh</button>
+      </div>
+      <div class="hist-list" id="histList">
+        <div class="preview-empty" style="padding:24px;">Loading…</div>
+      </div>
+      <div style="display:flex;justify-content:center;margin-top:8px;">
+        <button type="button" class="sec" id="histMoreBtn" style="display:none;padding:5px 14px;font-size:12px;">Load More</button>
+      </div>
+    </div>
+  </div>
+  <div id="fileChooserModal" onclick="if(event.target===this)document.getElementById('fcCloseBtn').click();">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
         <strong style="font-size:15px;">Upload File to Browser</strong>
         <button type="button" id="fcCloseBtn" class="sec" style="padding:4px 9px;">&times;</button>
       </div>
-      <p style="margin:0 0 14px;color:var(--muted-foreground);">The webpage requested a file upload. Choose a file from your computer to send it to the browser.</p>
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" id="fcCancelBtn" class="sec">Cancel</button>
-        <label style="display:inline-flex;align-items:center;padding:7px 14px;border-radius:9px;background:var(--primary);color:var(--primary-foreground);font-weight:600;font-size:12.5px;cursor:pointer;">
-          Choose File
+      <div id="fcModeHint" style="margin:0 0 10px;color:var(--muted-foreground);font-size:12px;">Select from Boxy Files or choose from your computer.</div>
+      <div class="fc-browser">
+        <div class="files-bar">
+          <div class="crumbs" id="fcCrumbs"></div>
+          <button class="sec" id="fcRefreshBtn" type="button" style="padding:4px 8px;font-size:11.5px;flex-shrink:0;">Refresh</button>
+        </div>
+        <div class="fc-list" id="fcFilesList">
+          <div class="preview-empty" style="padding:24px;">Loading…</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <label class="sec" style="display:inline-flex;align-items:center;padding:7px 12px;border-radius:9px;border:1px solid var(--border);background:var(--muted);color:var(--card-foreground);font-weight:600;font-size:12.5px;cursor:pointer;">
+          From Computer…
           <input id="fcFileInput" type="file" style="display:none;" />
         </label>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" id="fcCancelBtn" class="sec">Cancel</button>
+          <button type="button" id="fcUploadWorkspaceBtn" disabled>Upload Selected</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1190,11 +1253,20 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
     const controlBtn = document.getElementById("controlBtn");
     const fullscreenBtn = document.getElementById("fullscreenBtn");
     const fsExitBtn = document.getElementById("fsExitBtn");
+    const cookiesBtn = document.getElementById("cookiesBtn");
     const savePageBtn = document.getElementById("savePageBtn");
     const navBtns = document.getElementById("navBtns");
     const backBtn = document.getElementById("backBtn");
     const refreshBtn = document.getElementById("refreshBtn");
     const forwardBtn = document.getElementById("forwardBtn");
+    const historyBtn = document.getElementById("historyBtn");
+    const menuHistoryBtn = document.getElementById("menuHistoryBtn");
+    const historyModal = document.getElementById("historyModal");
+    const histSearchInput = document.getElementById("histSearchInput");
+    const histRefreshBtn = document.getElementById("histRefreshBtn");
+    const histList = document.getElementById("histList");
+    const histCount = document.getElementById("histCount");
+    const histMoreBtn = document.getElementById("histMoreBtn");
     const mcpSetupBtn = document.getElementById("mcpSetupBtn");
     const mcpModal = document.getElementById("mcpModal");
     const menuBtn = document.getElementById("menuBtn");
@@ -1273,6 +1345,7 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
         closeCtxMenu();
         mcpModal.style.display = "none";
         shareModal.style.display = "none";
+        historyModal.style.display = "none";
         if (document.body.classList.contains("obx-fs") && !controlling) {
           exitFullScreenMode();
         }
@@ -1358,7 +1431,13 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
         if (data.fileChooser && data.fileChooser.id !== lastHandledFcId) {
           openFileChooserModal(data.fileChooser);
         }
-        statusEl.textContent = new Date().toLocaleTimeString();
+        if (data.exportedClipboard) {
+          void copyToLocalClipboard(data.exportedClipboard).then((ok) => {
+            statusEl.textContent = ok ? "Cookies copied!" : "Export ready (Ctrl+C)";
+          });
+        } else {
+          statusEl.textContent = new Date().toLocaleTimeString();
+        }
       } catch (err) {
         statusEl.textContent = "Error: " + (err.message || err);
       } finally {
@@ -2323,6 +2402,8 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
       addCtxItem("Back", async () => { await sendAction("/view/back", {}); await refresh(); });
       addCtxItem("Forward", async () => { await sendAction("/view/forward", {}); await refresh(); });
       addCtxItem("Reload", async () => { await sendAction("/view/reload", {}); await refresh(); });
+      addCtxItem("Edit Cookies", async () => { await triggerCookieEditor(); });
+      addCtxItem("Browser History", async () => { openHistoryModal(); });
 
       ctxMenu.classList.add("open");
       const mw = ctxMenu.offsetWidth || 190;
@@ -2730,22 +2811,171 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
     const fcFileInput = document.getElementById("fcFileInput");
     const fcCancelBtn = document.getElementById("fcCancelBtn");
     const fcCloseBtn = document.getElementById("fcCloseBtn");
+    const fcModeHint = document.getElementById("fcModeHint");
+    const fcCrumbs = document.getElementById("fcCrumbs");
+    const fcRefreshBtn = document.getElementById("fcRefreshBtn");
+    const fcFilesList = document.getElementById("fcFilesList");
+    const fcUploadWorkspaceBtn = document.getElementById("fcUploadWorkspaceBtn");
     let lastHandledFcId = 0;
+    let fcCurrentDir = ".";
+    let fcMultiple = false;
+    const fcSelected = new Set();
+
+    function updateFcUploadBtn() {
+      fcUploadWorkspaceBtn.disabled = fcSelected.size === 0;
+      fcUploadWorkspaceBtn.textContent = fcSelected.size > 1 ? "Upload (" + fcSelected.size + ")" : "Upload Selected";
+    }
+
+    function fcIconFor(entry) {
+      if (entry.type === "dir") return "📁";
+      const ext = (entry.name.split(".").pop() || "").toLowerCase();
+      if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) return "🖼";
+      if (["mp3", "m4a", "aac", "wav", "ogg", "opus", "flac"].includes(ext)) return "🎵";
+      if (["mp4", "webm", "mov"].includes(ext)) return "🎬";
+      return "📄";
+    }
+
+    function fcFmtSize(b) {
+      if (b < 1024) return b + " B";
+      if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+      return (b / 1048576).toFixed(1) + " MB";
+    }
+
+    async function loadFcFiles(dir = fcCurrentDir) {
+      fcCurrentDir = dir || ".";
+      fcFilesList.innerHTML = '<div class="preview-empty" style="padding:24px;">Loading…</div>';
+      try {
+        const res = await fetch("/api/files?path=" + encodeURIComponent(fcCurrentDir));
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        fcCurrentDir = data.path || ".";
+
+        fcCrumbs.innerHTML = "";
+        const parts = fcCurrentDir === "." ? [] : fcCurrentDir.split("/");
+        const rootBtn = document.createElement("button");
+        rootBtn.type = "button";
+        rootBtn.className = "crumb";
+        rootBtn.textContent = "Workspace";
+        rootBtn.onclick = () => void loadFcFiles(".");
+        fcCrumbs.appendChild(rootBtn);
+        let acc = "";
+        for (const p of parts) {
+          acc = acc ? acc + "/" + p : p;
+          const target = acc;
+          const sep = document.createElement("span");
+          sep.textContent = "/";
+          sep.style.color = "var(--muted-foreground)";
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "crumb";
+          b.textContent = p;
+          b.onclick = () => void loadFcFiles(target);
+          fcCrumbs.append(sep, b);
+        }
+
+        fcFilesList.innerHTML = "";
+        const entries = Array.isArray(data.entries) ? data.entries : [];
+        if (entries.length === 0) {
+          fcFilesList.innerHTML = '<div class="preview-empty" style="padding:24px;">Empty folder.</div>';
+        }
+        for (const entry of entries) {
+          const rel = fcCurrentDir === "." ? entry.name : fcCurrentDir + "/" + entry.name;
+          const row = document.createElement("div");
+          row.className = "fc-row" + (fcSelected.has(rel) ? " selected" : "");
+          const nameDiv = document.createElement("div");
+          nameDiv.className = "file-name";
+          nameDiv.textContent = fcIconFor(entry) + " " + entry.name;
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "file-meta";
+          metaDiv.textContent = entry.type === "dir" ? "Folder" : fcFmtSize(Number(entry.size || 0));
+          row.append(nameDiv, metaDiv);
+          row.addEventListener("click", () => {
+            if (entry.type === "dir") {
+              void loadFcFiles(rel);
+              return;
+            }
+            if (!fcMultiple) {
+              const wasSelected = fcSelected.has(rel);
+              fcSelected.clear();
+              fcFilesList.querySelectorAll(".fc-row.selected").forEach((el) => el.classList.remove("selected"));
+              if (!wasSelected) {
+                fcSelected.add(rel);
+                row.classList.add("selected");
+              }
+            } else {
+              if (fcSelected.has(rel)) {
+                fcSelected.delete(rel);
+                row.classList.remove("selected");
+              } else {
+                fcSelected.add(rel);
+                row.classList.add("selected");
+              }
+            }
+            updateFcUploadBtn();
+          });
+          row.addEventListener("dblclick", () => {
+            if (entry.type === "file" && !fcMultiple) {
+              fcSelected.clear();
+              fcSelected.add(rel);
+              updateFcUploadBtn();
+              void submitWorkspaceFiles();
+            }
+          });
+          fcFilesList.appendChild(row);
+        }
+      } catch (err) {
+        fcFilesList.innerHTML = '<div class="preview-empty" style="padding:24px;">Failed to load files: ' + (err.message || err) + '</div>';
+      }
+    }
+
+    async function submitWorkspaceFiles() {
+      if (fcSelected.size === 0) return;
+      statusEl.textContent = "Uploading from Boxy Files…";
+      fileChooserModal.style.display = "none";
+      try {
+        const res = await fetch("/view/filechooser/workspace", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paths: Array.from(fcSelected) }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || ("HTTP " + res.status));
+        }
+        setTimeout(refresh, 200);
+      } catch (err) {
+        statusEl.textContent = "Upload failed: " + (err.message || err);
+      } finally {
+        fcSelected.clear();
+        updateFcUploadBtn();
+      }
+    }
 
     function openFileChooserModal(fc) {
       lastHandledFcId = fc.id;
-      fcFileInput.multiple = Boolean(fc.multiple);
+      fcMultiple = Boolean(fc.multiple);
+      fcFileInput.multiple = fcMultiple;
       fcFileInput.value = "";
-      fileChooserModal.style.display = "grid";
+      fcSelected.clear();
+      updateFcUploadBtn();
+      fcModeHint.textContent = fcMultiple
+        ? "Select one or more files from Boxy Files, or choose from your computer."
+        : "Select a file from Boxy Files (or double-click), or choose from your computer.";
+      fileChooserModal.style.display = "flex";
+      void loadFcFiles(fcCurrentDir);
     }
 
     async function cancelFileChooser() {
       fileChooserModal.style.display = "none";
+      fcSelected.clear();
+      updateFcUploadBtn();
       await fetch("/view/filechooser/cancel", { method: "POST" }).catch(() => {});
     }
 
     fcCancelBtn.addEventListener("click", cancelFileChooser);
     fcCloseBtn.addEventListener("click", cancelFileChooser);
+    fcRefreshBtn.addEventListener("click", () => void loadFcFiles(fcCurrentDir));
+    fcUploadWorkspaceBtn.addEventListener("click", () => void submitWorkspaceFiles());
 
     fcFileInput.addEventListener("change", async () => {
       if (!fcFileInput.files || fcFileInput.files.length === 0) return;
@@ -2846,6 +3076,118 @@ codex mcp login ${escapeHtml(mcpName)}</pre>
         }, 10000);
       }
     }
+
+    async function triggerCookieEditor() {
+      statusEl.textContent = "Cookies…";
+      try {
+        const res = await sendAction("/view/cookies-editor", {});
+        if (res && res.control) updateControlUi(res.control);
+        if (res && Array.isArray(res.tabs)) renderBrowserTabs(res.tabs);
+        await refresh();
+        if (res && res.opened) {
+          img.focus();
+        }
+      } catch (err) {
+        statusEl.textContent = "Cookies error: " + (err.message || err);
+      }
+    }
+    cookiesBtn.addEventListener("click", triggerCookieEditor);
+
+    let histOffset = 0;
+    let histTotal = 0;
+    let histSearchTimer = null;
+
+    function formatHistTime(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      return sameDay
+        ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function loadBrowserHistory(append = false) {
+      const q = (histSearchInput.value || "").trim();
+      if (!append) {
+        histOffset = 0;
+        histList.innerHTML = '<div class="preview-empty" style="padding:24px;">Loading…</div>';
+      }
+      try {
+        const qs = new URLSearchParams({ limit: "50", offset: String(histOffset) });
+        if (q) qs.set("q", q);
+        const res = await fetch("/view/history?" + qs.toString());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        histTotal = Number(data.total || 0);
+        histCount.textContent = histTotal ? "(" + histTotal + ")" : "";
+        if (!append) histList.innerHTML = "";
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (!append && items.length === 0) {
+          histList.innerHTML = '<div class="preview-empty" style="padding:24px;">No matching history entries.</div>';
+        }
+        for (const item of items) {
+          const row = document.createElement("div");
+          row.className = "hist-row";
+          const info = document.createElement("div");
+          info.className = "hist-info";
+          const title = document.createElement("div");
+          title.className = "hist-title";
+          title.textContent = item.title || item.url;
+          const urlDiv = document.createElement("div");
+          urlDiv.className = "hist-url";
+          urlDiv.textContent = item.url;
+          info.append(title, urlDiv);
+
+          const meta = document.createElement("div");
+          meta.className = "hist-meta";
+          const tm = document.createElement("span");
+          tm.textContent = formatHistTime(item.lastVisitMs);
+          const newTabBtn = document.createElement("button");
+          newTabBtn.type = "button";
+          newTabBtn.className = "hist-newtab";
+          newTabBtn.textContent = "+ Tab";
+          newTabBtn.title = "Open in new browser tab";
+          newTabBtn.addEventListener("click", async (ev) => {
+            ev.stopPropagation();
+            historyModal.style.display = "none";
+            setTab("browser");
+            await sendAction("/view/tabs/new", { url: item.url });
+            await refresh();
+          });
+          meta.append(tm, newTabBtn);
+          row.append(info, meta);
+          row.addEventListener("click", async () => {
+            historyModal.style.display = "none";
+            setTab("browser");
+            urlInput.value = item.url;
+            await sendAction("/view/navigate", { url: item.url });
+            await refresh();
+          });
+          histList.appendChild(row);
+        }
+        histOffset += items.length;
+        histMoreBtn.style.display = histOffset < histTotal ? "inline-block" : "none";
+      } catch (err) {
+        if (!append) histList.innerHTML = '<div class="preview-empty" style="padding:24px;">Failed to load history: ' + (err.message || err) + '</div>';
+      }
+    }
+
+    function openHistoryModal() {
+      closeMenu();
+      historyModal.style.display = "flex";
+      void loadBrowserHistory(false);
+      setTimeout(() => histSearchInput.focus(), 50);
+    }
+
+    historyBtn.addEventListener("click", openHistoryModal);
+    menuHistoryBtn.addEventListener("click", openHistoryModal);
+    histRefreshBtn.addEventListener("click", () => void loadBrowserHistory(false));
+    histMoreBtn.addEventListener("click", () => void loadBrowserHistory(true));
+    histSearchInput.addEventListener("input", () => {
+      if (histSearchTimer) clearTimeout(histSearchTimer);
+      histSearchTimer = setTimeout(() => void loadBrowserHistory(false), 180);
+    });
 
     backBtn.addEventListener("click", async () => {
       statusEl.textContent = "Back…";
@@ -2988,29 +3330,44 @@ function textResult(data: unknown) {
 function buildMcpServer(userId: string, origin?: string): McpServer {
   const mcpName = process.env.OPENBOXY_MCP_NAME?.trim() || "boxy";
   const iconBase = origin ? origin.replace(/\/+$/, "") : "";
-  const server = new McpServer({
-    name: mcpName,
-    title: mcpName === "boxy" ? "OpenBoxy" : mcpName,
-    version: "2.0.0",
-    description: "Cloud browser, persistent workspace shell, terminal, and file manager.",
-    ...(iconBase
-      ? {
-          websiteUrl: iconBase,
-          icons: [
-            {
-              src: `${iconBase}/icon.png`,
-              mimeType: "image/png",
-              sizes: ["256x256"],
-            },
-            {
-              src: `${iconBase}/favicon.svg`,
-              mimeType: "image/svg+xml",
-              sizes: ["any"],
-            },
-          ],
-        }
-      : {}),
-  });
+  const mcpInstructions = [
+    "OpenBoxy provides a persistent cloud Chromium browser (with login sessions, cookies, extensions, and optional VPN) plus a workspace shell/files.",
+    "- Prefer browser_fetch for read-only page/API retrieval: it reuses cookies and VPN in a hidden tab without disturbing the user's /view browser.",
+    "- Prefer browser_navigate (auto-snapshots by default) + browser_fill (batch forms + select/checkbox/switch) + browser_click (auto-snapshots on navigation/DOM change).",
+    "- snapshotId is optional across ref tools (defaults to the target tab's latest snapshot); omit extra browser_snapshot calls unless the page changed externally.",
+    "- On long pages, use browser_read with selector or ref, format='markdown', and offset/max_chars pagination instead of truncating blindly.",
+    "- Use browser_wait for SPAs/loading states rather than blind retries or sleep commands.",
+    "- Use screenshot (supports max_edge, region, ref, full_page) + browser_click(x, y) / browser_hover / browser_drag for canvas, charts, and visual tasks.",
+    "- Use browser_upload for workspace file uploads, browser_dialog to pre-arm JS alerts/confirms/prompts, browser_eval for targeted JS inspection, and browser_storage to import/export cookies via workspace files.",
+    "- Call request_human_control for logins requiring 2FA, passkeys, or CAPTCHAs.",
+  ].join("\n");
+
+  const server = new McpServer(
+    {
+      name: mcpName,
+      title: mcpName === "boxy" ? "OpenBoxy" : mcpName,
+      version: "2.0.0",
+      description: "Cloud browser, persistent workspace shell, terminal, and file manager.",
+      ...(iconBase
+        ? {
+            websiteUrl: iconBase,
+            icons: [
+              {
+                src: `${iconBase}/icon.png`,
+                mimeType: "image/png",
+                sizes: ["256x256"],
+              },
+              {
+                src: `${iconBase}/favicon.svg`,
+                mimeType: "image/svg+xml",
+                sizes: ["any"],
+              },
+            ],
+          }
+        : {}),
+    },
+    { instructions: mcpInstructions },
+  );
 
   server.registerTool(
     "shell",
@@ -3110,16 +3467,87 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
     },
   );
 
+  const tabSchema = z
+    .union([z.string(), z.number().int().min(0)])
+    .optional()
+    .describe("Target tab: tabId (e.g. 't1'), 0-based index, 'active' (default), or 'agent' (background agent tab)");
+
+  server.registerTool(
+    "browser_fetch",
+    {
+      description:
+        "Fetch and read a URL in an isolated hidden browser tab that shares the user's persistent cookies, sessions, extensions, and VPN without disturbing /view tabs. Closes the temporary tab when done.",
+      inputSchema: {
+        url: z.string().url().describe("Target URL (http:// or https://)"),
+        wait_until: z
+          .enum(["networkidle", "load", "domcontentloaded"])
+          .optional()
+          .describe("Load event to wait for (default 'networkidle')"),
+        timeout_s: z
+          .number()
+          .int()
+          .min(1)
+          .max(45)
+          .optional()
+          .describe("Navigation timeout in seconds (default 15, max 45; returns partial content on timeout)"),
+        format: z
+          .enum(["text", "markdown", "html"])
+          .optional()
+          .describe("Output format: 'text' (default), 'markdown', or 'html'"),
+        selector: z.string().optional().describe("Optional CSS selector to scope extracted content"),
+        offset: z.number().int().min(0).optional().describe("Character offset for pagination (default 0)"),
+        max_chars: z
+          .number()
+          .int()
+          .min(100)
+          .max(50_000)
+          .optional()
+          .describe("Maximum characters to return (default 20000, max 50000)"),
+      },
+    },
+    async ({ url, wait_until, timeout_s, format, selector, offset, max_chars }) => {
+      return textResult(
+        await sandbox.fetchPage(userId, {
+          url,
+          waitUntil: wait_until,
+          timeoutS: timeout_s,
+          format,
+          selector,
+          offset,
+          maxChars: max_chars,
+        }),
+      );
+    },
+  );
+
   server.registerTool(
     "browser_navigate",
     {
-      description: "Navigate your persistent Chromium browser to a URL and return readable page text.",
+      description:
+        "Navigate the persistent Chromium browser to a URL. Automatically returns an interactive element snapshot by default (set include_snapshot=false to skip). Supports background agent tabs.",
       inputSchema: {
         url: z.string().url().describe("Target URL (http:// or https://)"),
+        include_snapshot: z
+          .boolean()
+          .optional()
+          .describe("Automatically capture interactive snapshot after navigation (default true)"),
+        front: z.boolean().optional().describe("Bring target tab to front in /view (default false)"),
+        background: z
+          .boolean()
+          .optional()
+          .describe("Navigate in an isolated background agent tab without disturbing /view (default false)"),
+        tab: tabSchema,
       },
     },
-    async ({ url }) => {
-      return textResult(await sandbox.navigate(userId, url));
+    async ({ url, include_snapshot, front, background, tab }) => {
+      return textResult(
+        await sandbox.navigate(userId, url, false, {
+          includeSnapshot: include_snapshot,
+          front,
+          background,
+          tab,
+        }),
+      );
     },
   );
 
@@ -3127,80 +3555,336 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
     "browser_snapshot",
     {
       description:
-        "Take a snapshot of interactive elements on the current page. Returns snapshotId and element refs for browser_click / browser_type.",
-      inputSchema: {},
+        "Take a snapshot of interactive elements (including open Shadow DOM and visible iframes) on the target tab. Returns snapshotId, tabId, and element refs (e.g. e1, f1:e2).",
+      inputSchema: {
+        tab: tabSchema,
+        limit: z.number().int().min(1).max(500).optional().describe("Max elements to return (default 200, max 500)"),
+        offset: z.number().int().min(0).optional().describe("Pagination offset (default 0)"),
+      },
     },
-    async () => {
-      return textResult(await sandbox.snapshot(userId));
+    async ({ tab, limit, offset }) => {
+      return textResult(await sandbox.snapshot(userId, { tab, limit, offset }));
     },
   );
 
   server.registerTool(
     "browser_read",
     {
-      description: "Read the current page's URL, title, and extracted readable text.",
-      inputSchema: {},
+      description:
+        "Read extracted page or element content with optional scoping (ref or CSS selector), format ('text' or 'markdown'), and offset/max_chars pagination.",
+      inputSchema: {
+        ref: z.string().optional().describe("Optional element ref from snapshot to scope extraction"),
+        selector: z.string().optional().describe("Optional CSS selector to scope extraction"),
+        format: z.enum(["text", "markdown"]).optional().describe("Output format: 'text' (default) or 'markdown'"),
+        offset: z.number().int().min(0).optional().describe("Character offset for pagination (default 0)"),
+        max_chars: z
+          .number()
+          .int()
+          .min(100)
+          .max(50_000)
+          .optional()
+          .describe("Maximum characters to return (default 20000, max 50000)"),
+        tab: tabSchema,
+      },
     },
-    async () => {
-      return textResult(await sandbox.readPage(userId));
+    async ({ ref, selector, format, offset, max_chars, tab }) => {
+      return textResult(
+        await sandbox.readPage(userId, {
+          ref,
+          selector,
+          format,
+          offset,
+          maxChars: max_chars,
+          tab,
+        }),
+      );
     },
   );
 
   server.registerTool(
     "browser_click",
     {
-      description: "Click an element from the latest browser_snapshot using its ref and snapshotId.",
+      description:
+        "Click an element by ref (from snapshot; snapshotId is optional and defaults to the tab's latest) OR click viewport/screenshot coordinates (x, y) for canvas/charts. Automatically returns a fresh snapshot when URL/DOM changes or a new tab opens, and reports triggered downloads.",
       inputSchema: {
-        ref: z.string().min(1).describe("Element ref from browser_snapshot"),
-        snapshotId: z.number().int().describe("snapshotId from browser_snapshot"),
+        ref: z.string().min(1).optional().describe("Element ref from snapshot (e.g. e1, f1:e2)"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId (defaults to target tab's latest)"),
+        x: z.number().optional().describe("X coordinate in last screenshot pixel space (use when ref is omitted)"),
+        y: z.number().optional().describe("Y coordinate in last screenshot pixel space (use when ref is omitted)"),
+        button: z.enum(["left", "right", "middle"]).optional().describe("Mouse button (default 'left')"),
+        double_click: z.boolean().optional().describe("Perform double-click if true"),
+        modifiers: z
+          .array(z.enum(["Alt", "Control", "Meta", "Shift"]))
+          .optional()
+          .describe("Modifier keys held during click"),
+        tab: tabSchema,
       },
     },
-    async ({ ref, snapshotId }) => {
-      return textResult(await sandbox.clickRef(userId, ref, snapshotId));
+    async ({ ref, snapshotId, x, y, button, double_click, modifiers, tab }) => {
+      return textResult(
+        await sandbox.clickRef(userId, {
+          ref,
+          snapshotId,
+          x,
+          y,
+          button,
+          doubleClick: double_click,
+          modifiers,
+          tab,
+        }),
+      );
     },
   );
 
   server.registerTool(
     "browser_type",
     {
-      description: "Type text into an element from the latest browser_snapshot.",
+      description:
+        "Type or select text into an element ref. Supports inputs, textareas, contenteditable, <select>, and ARIA comboboxes. Auto-snapshots when submit=true triggers changes.",
       inputSchema: {
-        ref: z.string().min(1).describe("Element ref from browser_snapshot"),
-        snapshotId: z.number().int().describe("snapshotId from browser_snapshot"),
-        text: z.string().describe("Text to type"),
-        submit: z.boolean().optional().describe("Press Enter after typing"),
+        ref: z.string().min(1).describe("Element ref from snapshot"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId (defaults to target tab's latest)"),
+        text: z.string().describe("Text or option label/value to enter"),
+        clear: z.boolean().optional().describe("Clear existing value before typing (default false)"),
+        submit: z.boolean().optional().describe("Press Enter after typing (default false)"),
+        tab: tabSchema,
       },
     },
-    async ({ ref, snapshotId, text, submit }) => {
-      return textResult(await sandbox.typeRef(userId, ref, snapshotId, text, submit === true));
+    async ({ ref, snapshotId, text, clear, submit, tab }) => {
+      return textResult(
+        await sandbox.typeRef(userId, {
+          ref,
+          snapshotId,
+          text,
+          clear: clear === true,
+          submit: submit === true,
+          tab,
+        }),
+      );
+    },
+  );
+
+  server.registerTool(
+    "browser_fill",
+    {
+      description:
+        "Fill multiple form controls in one round-trip (text/textarea/contenteditable, <select>/ARIA combobox, checkbox/radio/switch), optionally clicking a submit button or pressing Enter, and returning a fresh snapshot.",
+      inputSchema: {
+        fields: z
+          .array(
+            z.object({
+              ref: z.string().min(1).describe("Element ref"),
+              value: z
+                .union([z.string(), z.boolean(), z.array(z.string())])
+                .describe("String for text/select/combobox, boolean for checkbox/radio/switch, string[] for multi-select"),
+              clear: z.boolean().optional().describe("Clear text before filling (default true)"),
+            }),
+          )
+          .min(1)
+          .describe("Ordered list of fields to fill"),
+        click: z.string().min(1).optional().describe("Optional element ref to click after filling all fields"),
+        submit: z.boolean().optional().describe("Press Enter after filling if click is not provided"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId (defaults to target tab's latest)"),
+        tab: tabSchema,
+      },
+    },
+    async ({ fields, click, submit, snapshotId, tab }) => {
+      return textResult(
+        await sandbox.fillForm(userId, {
+          fields,
+          click,
+          submit,
+          snapshotId,
+          tab,
+        }),
+      );
     },
   );
 
   server.registerTool(
     "browser_press",
     {
-      description: "Press a keyboard key (e.g. Enter, Tab, Escape, ArrowDown) in the browser.",
+      description:
+        "Press a keyboard key (e.g. Enter, Tab, Escape, ArrowDown) in the browser, optionally focusing a ref first. Auto-snapshots if URL/DOM changes.",
       inputSchema: {
         key: z.string().min(1).describe("Key name"),
         ref: z.string().optional().describe("Optional element ref to focus first"),
-        snapshotId: z.number().int().optional().describe("snapshotId if ref is provided"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId when ref is provided"),
+        tab: tabSchema,
       },
     },
-    async ({ key, ref, snapshotId }) => {
-      return textResult(await sandbox.pressKey(userId, key, ref, snapshotId));
+    async ({ key, ref, snapshotId, tab }) => {
+      return textResult(await sandbox.pressKey(userId, key, ref, snapshotId, false, tab));
     },
   );
 
   server.registerTool(
     "browser_scroll",
     {
-      description: "Scroll the current page vertically by deltaY pixels (positive scrolls down, negative scrolls up).",
+      description: "Scroll the target browser tab vertically by deltaY pixels (positive scrolls down, negative scrolls up).",
       inputSchema: {
         deltaY: z.number().describe("Vertical scroll delta in pixels"),
+        tab: tabSchema,
       },
     },
-    async ({ deltaY }) => {
-      return textResult(await sandbox.scroll(userId, deltaY));
+    async ({ deltaY, tab }) => {
+      return textResult(await sandbox.scroll(userId, deltaY, undefined, false, tab));
+    },
+  );
+
+  server.registerTool(
+    "browser_hover",
+    {
+      description: "Hover over an element ref or screenshot coordinate (x, y) to reveal tooltips/menus.",
+      inputSchema: {
+        ref: z.string().min(1).optional().describe("Element ref to hover"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId"),
+        x: z.number().optional().describe("X coordinate if ref is omitted"),
+        y: z.number().optional().describe("Y coordinate if ref is omitted"),
+        tab: tabSchema,
+      },
+    },
+    async ({ ref, snapshotId, x, y, tab }) => {
+      return textResult(await sandbox.hoverTarget(userId, { ref, snapshotId, x, y, tab }));
+    },
+  );
+
+  server.registerTool(
+    "browser_drag",
+    {
+      description: "Drag from a source ref/coordinate to a target ref/coordinate (e.g. sliders, kanban boards, canvas).",
+      inputSchema: {
+        from_ref: z.string().optional().describe("Source element ref"),
+        from_x: z.number().optional().describe("Source X coordinate"),
+        from_y: z.number().optional().describe("Source Y coordinate"),
+        to_ref: z.string().optional().describe("Destination element ref"),
+        to_x: z.number().optional().describe("Destination X coordinate"),
+        to_y: z.number().optional().describe("Destination Y coordinate"),
+        steps: z.number().int().min(2).max(50).optional().describe("Pointer move steps (default 12)"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId"),
+        tab: tabSchema,
+      },
+    },
+    async ({ from_ref, from_x, from_y, to_ref, to_x, to_y, steps, snapshotId, tab }) => {
+      return textResult(
+        await sandbox.dragTarget(userId, {
+          fromRef: from_ref,
+          fromX: from_x,
+          fromY: from_y,
+          toRef: to_ref,
+          toX: to_x,
+          toY: to_y,
+          steps,
+          snapshotId,
+          tab,
+        }),
+      );
+    },
+  );
+
+  server.registerTool(
+    "browser_wait",
+    {
+      description:
+        "Wait for a page condition instead of retrying blindly: CSS selector state, visible text appearance/disappearance, URL substring, or network_idle.",
+      inputSchema: {
+        selector: z.string().optional().describe("CSS selector to wait on"),
+        state: z
+          .enum(["visible", "hidden", "attached", "enabled"])
+          .optional()
+          .describe("Desired state when selector is provided (default 'visible')"),
+        text: z.string().optional().describe("Text substring that must appear in page body"),
+        text_gone: z.string().optional().describe("Text substring that must disappear from page body"),
+        url_includes: z.string().optional().describe("Substring expected in URL"),
+        network_idle: z.boolean().optional().describe("Wait for network idle"),
+        timeout_s: z.number().int().min(1).max(60).optional().describe("Timeout in seconds (default 15, max 60)"),
+        include_snapshot: z.boolean().optional().describe("Also return fresh snapshot after match (default false)"),
+        tab: tabSchema,
+      },
+    },
+    async ({ selector, state, text, text_gone, url_includes, network_idle, timeout_s, include_snapshot, tab }) => {
+      return textResult(
+        await sandbox.waitForCondition(userId, {
+          selector,
+          state,
+          text,
+          textGone: text_gone,
+          urlIncludes: url_includes,
+          networkIdle: network_idle,
+          timeoutS: timeout_s,
+          includeSnapshot: include_snapshot,
+          tab,
+        }),
+      );
+    },
+  );
+
+  server.registerTool(
+    "browser_upload",
+    {
+      description:
+        "Upload one or more workspace files to an <input type='file'> or custom upload button ref cleanly without triggering /view manual modals.",
+      inputSchema: {
+        ref: z.string().min(1).describe("Element ref of file input or upload trigger button"),
+        paths: z.array(z.string().min(1)).min(1).describe("Workspace-relative file paths to upload"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId"),
+        tab: tabSchema,
+      },
+    },
+    async ({ ref, paths, snapshotId, tab }) => {
+      return textResult(await sandbox.uploadFiles(userId, { ref, paths, snapshotId, tab }));
+    },
+  );
+
+  server.registerTool(
+    "browser_dialog",
+    {
+      description:
+        "Pre-arm how the next JavaScript alert/confirm/prompt dialog on a tab should be handled (unexpected dialogs are auto-captured without hanging).",
+      inputSchema: {
+        action: z.enum(["accept", "dismiss"]).describe("Whether to accept (OK) or dismiss (Cancel) the next dialog"),
+        prompt_text: z.string().optional().describe("Text input to submit when accepting a window.prompt()"),
+        tab: tabSchema,
+      },
+    },
+    async ({ action, prompt_text, tab }) => {
+      return textResult(await sandbox.handleDialog(userId, { action, promptText: prompt_text, tab }));
+    },
+  );
+
+  server.registerTool(
+    "browser_eval",
+    {
+      description:
+        "Evaluate JavaScript in the target tab and return a JSON result (capped at 50 KB). Supports expressions, functions, and async promises.",
+      inputSchema: {
+        expression: z.string().min(1).describe("JS expression, arrow function, or statement block returning a value"),
+        arg: z.unknown().optional().describe("Optional JSON argument passed as 'arg'"),
+        timeout_s: z.number().int().min(1).max(30).optional().describe("Execution timeout in seconds (default 10, max 30)"),
+        tab: tabSchema,
+      },
+    },
+    async ({ expression, arg, timeout_s, tab }) => {
+      return textResult(await sandbox.evalInPage(userId, { expression, arg, timeoutS: timeout_s, tab }));
+    },
+  );
+
+  server.registerTool(
+    "browser_storage",
+    {
+      description:
+        "Inspect, clear, or transfer browser cookies via private workspace files (mode 0600, JSON or Netscape format; never echoes secret cookie values to chat).",
+      inputSchema: {
+        action: z
+          .enum(["export_cookies", "import_cookies", "list_domains", "clear_domain"])
+          .describe("Storage action to perform"),
+        domain: z.string().optional().describe("Filter domain for export/clear"),
+        path: z.string().optional().describe("Workspace file path for export_cookies or import_cookies"),
+        format: z.enum(["json", "netscape"]).optional().describe("Cookie file format (auto-detected from extension if omitted)"),
+      },
+    },
+    async ({ action, domain, path: filePath, format }) => {
+      return textResult(await sandbox.manageStorage(userId, { action, domain, path: filePath, format }));
     },
   );
 
@@ -3208,38 +3892,74 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
     "screenshot",
     {
       description:
-        "Capture a visual PNG screenshot of the current browser viewport and save it to the user's workspace (default: screenshots/screenshot-<timestamp>.png) so it can be viewed in the Files tab.",
+        "Capture a PNG screenshot of the viewport, a cropped region, a specific element ref, or the full page. Returns inline image (unless return_image=false) scaled to max_edge (default 1280px) and saves to workspace (unless save=false).",
       inputSchema: {
         path: z.string().optional().describe("Optional workspace path to save the PNG (defaults to screenshots/screenshot-<timestamp>.png)"),
+        return_image: z.boolean().optional().describe("Return inline MCP image block (default true)"),
+        save: z.boolean().optional().describe("Save PNG to workspace Files tab (default true)"),
+        max_edge: z
+          .number()
+          .int()
+          .min(0)
+          .max(4096)
+          .optional()
+          .describe("Downscale longest edge to <= max_edge px (default 1280; 0 = native full resolution)"),
+        region: z
+          .object({
+            x: z.number().min(0),
+            y: z.number().min(0),
+            w: z.number().min(1),
+            h: z.number().min(1),
+          })
+          .optional()
+          .describe("Optional CSS pixel crop rectangle { x, y, w, h }"),
+        ref: z.string().optional().describe("Optional element ref to capture"),
+        full_page: z.boolean().optional().describe("Capture full scrollable page (default false)"),
+        snapshotId: z.number().int().optional().describe("Optional snapshotId when ref is provided"),
+        tab: tabSchema,
       },
     },
-    async ({ path: savePath }) => {
-      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-      const targetPath = savePath && savePath.trim() ? savePath.trim() : `screenshots/screenshot-${stamp}.png`;
-      const res = await sandbox.screenshot(userId, targetPath);
+    async ({ path: savePath, return_image, save, max_edge, region, ref, full_page, snapshotId, tab }) => {
+      const res = await sandbox.captureScreenshot(userId, {
+        savePath,
+        returnImage: return_image,
+        save,
+        maxEdge: max_edge,
+        region,
+        ref,
+        fullPage: full_page,
+        snapshotId,
+        tab,
+      });
       const base = PUBLIC_URL || `http://127.0.0.1:${PORT}`;
       const filesUrl = `${base}/view/files`;
-      return {
-        content: [
-          {
-            type: "image" as const,
-            data: res.base64,
-            mimeType: "image/png",
-          },
-          {
-            type: "text" as const,
-            text: JSON.stringify({
-              url: res.url,
-              width: res.width,
-              height: res.height,
-              capturedAt: res.capturedAt,
-              savedPath: res.savedPath,
-              filesUrl,
-              note: `Saved PNG to workspace at ${res.savedPath}. Tell the user they can view or download it in the Files tab at ${filesUrl}.`,
-            }),
-          },
-        ],
-      };
+      const content: Array<
+        | { type: "image"; data: string; mimeType: string }
+        | { type: "text"; text: string }
+      > = [];
+      if (res.base64) {
+        content.push({
+          type: "image" as const,
+          data: res.base64,
+          mimeType: "image/png",
+        });
+      }
+      content.push({
+        type: "text" as const,
+        text: JSON.stringify({
+          url: res.url,
+          tabId: res.tabId,
+          width: res.width,
+          height: res.height,
+          scale_factor: res.scale_factor,
+          capturedAt: res.capturedAt,
+          ...(res.savedPath ? { savedPath: res.savedPath, filesUrl } : {}),
+          note: res.savedPath
+            ? `Saved PNG to workspace at ${res.savedPath} (${filesUrl}). Coordinates in browser_click(x,y) automatically account for scale_factor=${res.scale_factor}.`
+            : `Captured in-memory PNG (${res.width}x${res.height}, scale_factor=${res.scale_factor}).`,
+        }),
+      });
+      return { content };
     },
   );
 
@@ -3265,7 +3985,7 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
     "browser_tabs",
     {
       description:
-        "Manage open tabs in the persistent browser: list open tabs, open a new tab (optionally navigating to a URL), switch to a tab by index, or close a tab by index.",
+        "Manage open tabs in the persistent browser: list open tabs (with stable tabId and owner 'user'|'agent'), open a new tab (optionally background=true for isolated agent work), switch to a tab, or close a tab.",
       inputSchema: {
         action: z
           .enum(["list", "new", "switch", "close"])
@@ -3275,33 +3995,41 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
           .string()
           .optional()
           .describe("URL to open when action is 'new' (optional; defaults to Home)"),
+        background: z
+          .boolean()
+          .optional()
+          .describe("Open new tab as background agent tab without stealing /view focus (default false)"),
         index: z
           .number()
           .int()
           .min(0)
           .optional()
-          .describe("0-based tab index required when action is 'switch' or 'close'"),
+          .describe("0-based tab index for 'switch' or 'close'"),
+        tab: tabSchema,
       },
     },
-    async ({ action, url, index }) => {
+    async ({ action, url, background, index, tab }) => {
       const act = action || "list";
       if (act === "list") {
         return textResult(await sandbox.listTabs(userId));
       }
-      const ctrl = await sandbox.getControl(userId);
-      if (ctrl.holder === "human") {
-        throw new Error("Human currently has browser control. Ask the user to click Release Control in /view first.");
+      if (!(act === "new" && background === true)) {
+        const ctrl = await sandbox.getControl(userId);
+        if (ctrl.holder === "human") {
+          throw new Error("Human currently has browser control. Ask the user to click Release Control in /view first (or use background=true).");
+        }
       }
       if (act === "new") {
-        return textResult(await sandbox.newTab(userId, url));
+        return textResult(await sandbox.newTab(userId, url, { background }));
       }
-      if (typeof index !== "number") {
-        throw new Error(`'index' is required when action is '${act}'`);
+      const target = tab !== undefined ? tab : index;
+      if (target === undefined) {
+        throw new Error(`'index' or 'tab' is required when action is '${act}'`);
       }
       if (act === "switch") {
-        return textResult(await sandbox.selectTab(userId, index));
+        return textResult(await sandbox.selectTab(userId, target));
       }
-      return textResult(await sandbox.closeTab(userId, index));
+      return textResult(await sandbox.closeTab(userId, target));
     },
   );
 
@@ -3390,6 +4118,42 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
   );
 
   server.registerTool(
+    "browser_history",
+    {
+      description:
+        "Search or list the user's persistent Chromium browser history in OpenBoxy (newest visits first). Useful for finding recently visited URLs, pages, or dashboards.",
+      inputSchema: {
+        query: z
+          .string()
+          .optional()
+          .describe("Optional case-insensitive substring to search across page titles and URLs"),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe("Maximum number of history entries to return (default 30, max 200)"),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("Pagination offset (default 0)"),
+      },
+    },
+    async ({ query, limit, offset }) => {
+      return textResult(
+        await sandbox.getBrowserHistory(userId, {
+          query,
+          limit: limit ?? 30,
+          offset: offset ?? 0,
+        }),
+      );
+    },
+  );
+
+  server.registerTool(
     "browser_pdf",
     {
       description:
@@ -3421,9 +4185,10 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
           .boolean()
           .optional()
           .describe("If true, also create a 1-week public share link (/s/<id>) for the generated PDF"),
+        tab: tabSchema,
       },
     },
-    async ({ path: savePath, format, landscape, print_background, scale, create_share }) => {
+    async ({ path: savePath, format, landscape, print_background, scale, create_share, tab }) => {
       const base = PUBLIC_URL || iconBase || `http://127.0.0.1:${PORT}`;
       const res = await sandbox.savePdf(userId, {
         savePath,
@@ -3431,6 +4196,7 @@ function buildMcpServer(userId: string, origin?: string): McpServer {
         landscape,
         printBackground: print_background,
         scale,
+        tab,
       });
       let shareUrl: string | undefined;
       if (create_share) {
@@ -4957,6 +5723,25 @@ const server = Bun.serve<TerminalSocketData>({
       }
     }
 
+    if (req.method === "GET" && url.pathname === "/view/history") {
+      try {
+        const query = url.searchParams.get("q") || "";
+        const limit = Number(url.searchParams.get("limit") || 50);
+        const offset = Number(url.searchParams.get("offset") || 0);
+        return Response.json(await sandbox.getBrowserHistory(uiUserId, { query, limit, offset }));
+      } catch (err) {
+        return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+      }
+    }
+
+    if (req.method === "POST" && url.pathname === "/view/cookies-editor") {
+      try {
+        return Response.json(await sandbox.toggleCookieEditor(uiUserId));
+      } catch (err) {
+        return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+      }
+    }
+
     if (req.method === "POST" && url.pathname === "/view/save-page") {
       try {
         return Response.json(await sandbox.saveCurrentPage(uiUserId));
@@ -4982,6 +5767,21 @@ const server = Bun.serve<TerminalSocketData>({
           return Response.json({ error: "No file provided" }, { status: 400 });
         }
         return Response.json(await sandbox.fulfillFileChooser(uiUserId, files));
+      } catch (err) {
+        return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+      }
+    }
+
+    if (req.method === "POST" && url.pathname === "/view/filechooser/workspace") {
+      try {
+        const body = (await req.json().catch(() => ({}))) as { paths?: unknown };
+        const paths = Array.isArray(body.paths)
+          ? body.paths.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+          : [];
+        if (paths.length === 0) {
+          return Response.json({ error: "No workspace file selected" }, { status: 400 });
+        }
+        return Response.json(await sandbox.fulfillFileChooserFromWorkspace(uiUserId, paths));
       } catch (err) {
         return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
       }

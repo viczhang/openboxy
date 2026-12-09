@@ -19,6 +19,13 @@ RUN mkdir -p /app/extensions/ublock-origin-lite \
     && python3 -m zipfile -e /tmp/ubol.zip /app/extensions/ublock-origin-lite \
     && rm -f /tmp/ubol.zip
 
+COPY scripts ./scripts
+RUN mkdir -p /app/extensions/cookie-editor \
+    && curl -fsSL "https://github.com/Moustachauve/cookie-editor/releases/download/v1.13.0/cookie-editor-chrome-1.13.0.zip" -o /tmp/cookie-editor.zip \
+    && python3 -m zipfile -e /tmp/cookie-editor.zip /app/extensions/cookie-editor \
+    && rm -f /tmp/cookie-editor.zip \
+    && bun /app/scripts/patch-cookie-editor.mjs /app/extensions/cookie-editor
+
 RUN ARCH=$(uname -m) \
     && if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then XRAY_ARCH="arm64-v8a"; else XRAY_ARCH="64"; fi \
     && curl -fsSL "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-${XRAY_ARCH}.zip" -o /tmp/xray.zip \
